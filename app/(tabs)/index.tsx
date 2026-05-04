@@ -93,7 +93,7 @@ export default function CatalogScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}> 
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={styles.headerTitle}>Магнит</Text>
         <Text style={styles.headerSub}>Каталог товаров</Text>
       </View>

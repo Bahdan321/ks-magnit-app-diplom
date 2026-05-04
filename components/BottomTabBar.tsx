@@ -17,7 +17,7 @@ type Props = {
 export function BottomTabBar({ activeTab }: Props) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.container, { paddingBottom: 8 + insets.bottom, height: 64 + insets.bottom }]}> 
+    <View style={[styles.container, { paddingBottom: 8 + insets.bottom, height: 64 + insets.bottom }]}>
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.key;
