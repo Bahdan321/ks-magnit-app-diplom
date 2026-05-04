@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Category, Product } from '@/types/database';
 import { Toast } from '@/components/Toast';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function CatalogScreen() {
   const { user } = useAuth();
@@ -39,6 +40,8 @@ export default function CatalogScreen() {
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  const insets = useSafeAreaInsets();
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -90,7 +93,7 @@ export default function CatalogScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}> 
         <Text style={styles.headerTitle}>Магнит</Text>
         <Text style={styles.headerSub}>Каталог товаров</Text>
       </View>
@@ -126,7 +129,7 @@ export default function CatalogScreen() {
         keyExtractor={(item) => item.id}
         numColumns={2}
         columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: 24 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#D32F2F" />}
         ListEmptyComponent={
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 24, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
   headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
   catScroll: { backgroundColor: '#fff', flexGrow: 0 },
-  catContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  catContent: { paddingHorizontal: 16, paddingVertical: 12 },
   catChip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -163,6 +166,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
     borderWidth: 1.5,
     borderColor: '#e0e0e0',
+    marginRight: 8,
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   catChipActive: { backgroundColor: '#D32F2F', borderColor: '#D32F2F' },
   catChipText: { fontSize: 13, fontWeight: '600', color: '#555' },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform, Text } from 'react-native';
 
 type MapMarker = {
   id: string;
@@ -18,10 +18,9 @@ type WebMapProps = {
 };
 
 export function WebMap({ latitude, longitude, zoom = 13, markers = [], onMapClick, style }: WebMapProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const markerLayerRef = useRef<any>(null);
-
   useEffect(() => {
     if (Platform.OS !== 'web' || !containerRef.current) return;
 
@@ -71,7 +70,7 @@ export function WebMap({ latitude, longitude, zoom = 13, markers = [], onMapClic
         mapRef.current = null;
       }
     };
-  }, []);
+  }, [latitude, longitude, zoom, onMapClick]);
 
   useEffect(() => {
     if (!mapRef.current || !markerLayerRef.current) return;
@@ -92,13 +91,24 @@ export function WebMap({ latitude, longitude, zoom = 13, markers = [], onMapClic
     mapRef.current.setView([latitude, longitude], zoom);
   }, [latitude, longitude, zoom]);
 
+  if (Platform.OS === 'web') {
+    return (
+      <View style={[styles.container, style]}>
+        <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+      </View>
+    );
+  }
+
+  // Native fallback: simple placeholder to avoid rendering web-only <div>
   return (
-    <View style={[styles.container, style]}>
-      <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+    <View style={[styles.nativeContainer, style]}>
+      <Text style={{ color: '#999' }}>Карта недоступна в нативной сборке.</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { overflow: 'hidden' },
+  nativeContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
+  nativePlaceholder: { color: '#999' },
 });
