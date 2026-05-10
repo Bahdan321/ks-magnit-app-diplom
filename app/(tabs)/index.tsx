@@ -10,6 +10,9 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import useNetwork from '@/hooks/useNetwork';
+import CachedImage from '@/components/CachedImage';
+import imageCache from '@/lib/imageCache';
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -35,6 +38,11 @@ export default function CatalogScreen() {
     ]);
     if (catRes.data) setCategories(catRes.data);
     if (prodRes.data) setProducts(prodRes.data);
+    // prefetch images when online
+    try {
+      const urls = (prodRes.data ?? []).map((p: Product) => p.image_url).filter(Boolean);
+      await imageCache.prefetchImages(urls);
+    } catch (e) { }
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -42,6 +50,7 @@ export default function CatalogScreen() {
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const insets = useSafeAreaInsets();
+  const isConnected = useNetwork();
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -60,14 +69,13 @@ export default function CatalogScreen() {
       .upsert({ user_id: user.id, product_id: product.id, quantity: 1 }, { onConflict: 'user_id,product_id' });
     showToast(`${product.name} добавлен в корзину`);
   };
-
   const filteredProducts = selectedCategory
     ? products.filter((p) => p.category_id === selectedCategory)
     : products;
 
   const renderProduct = ({ item }: { item: Product }) => (
     <TouchableOpacity style={styles.card} onPress={() => router.push(`/product/${item.id}`)}>
-      <Image source={{ uri: item.image_url }} style={styles.cardImage} resizeMode="cover" />
+      <CachedImage uri={item.image_url} style={styles.cardImage} fallbackStyle={{ backgroundColor: '#fff' }} resizeMode="cover" />
       <View style={styles.cardBody}>
         <Text style={styles.cardName} numberOfLines={2}>{item.name}</Text>
         <View style={styles.cardPriceRow}>
@@ -123,19 +131,27 @@ export default function CatalogScreen() {
         ))}
       </ScrollView>
 
-      <FlatList
-        data={filteredProducts}
-        renderItem={renderProduct}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={[styles.list, { paddingBottom: 24 + insets.bottom }]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#D32F2F" />}
-        ListEmptyComponent={
-          <Text style={styles.empty}>Товары не найдены</Text>
-        }
-      />
+      {!isConnected ? (
+        <View style={styles.offlinePlaceholderWrap}>
+          <Text style={styles.offlineIcon}>📡</Text>
+          <Text style={styles.offlineTitle}>Нет подключения к интернету</Text>
+          <Text style={styles.offlineSub}>Каталог недоступен в оффлайн-режиме</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredProducts}
+          renderItem={renderProduct}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={[styles.list, { paddingBottom: 24 + insets.bottom }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#D32F2F" />}
+          ListEmptyComponent={
+            <Text style={styles.empty}>Товары не найдены</Text>
+          }
+        />
+      )}
 
       <Toast
         visible={toastVisible}
@@ -201,4 +217,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   empty: { textAlign: 'center', color: '#999', fontSize: 15, marginTop: 48 },
+  offlinePlaceholderWrap: { padding: 40, alignItems: 'center', justifyContent: 'center' },
+  offlineIcon: { fontSize: 40, marginBottom: 12 },
+  offlineTitle: { fontSize: 16, fontWeight: '700', color: '#333' },
+  offlineSub: { fontSize: 13, color: '#777', marginTop: 6, textAlign: 'center' },
 });

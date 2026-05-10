@@ -7,6 +7,8 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import useNetwork from '@/hooks/useNetwork';
 import { router } from 'expo-router';
 import { ArrowLeft, Package } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -33,19 +35,34 @@ export default function OrdersScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const isConnected = useNetwork();
+
   useEffect(() => {
     const fetchOrders = async () => {
       if (!user) return;
+      if (!isConnected) {
+        // load cached orders
+        try {
+          const raw = await AsyncStorage.getItem('orders_v1');
+          if (raw) setOrders(JSON.parse(raw));
+        } catch (e) {}
+        setLoading(false);
+        return;
+      }
+
       const { data } = await supabase
         .from('orders')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
-      if (data) setOrders(data);
+      if (data) {
+        setOrders(data);
+        try { await AsyncStorage.setItem('orders_v1', JSON.stringify(data)); } catch (e) {}
+      }
       setLoading(false);
     };
     fetchOrders();
-  }, [user]);
+  }, [user, isConnected]);
 
   if (loading) {
     return (

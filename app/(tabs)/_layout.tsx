@@ -1,19 +1,22 @@
 import { Tabs, router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { ShoppingBag, MapPin, ShoppingCart, User } from 'lucide-react-native';
 import { View, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import useNetwork from '@/hooks/useNetwork';
 
 export default function TabsLayout() {
   const { session, loading } = useAuth();
   const insets = useSafeAreaInsets();
+  const isConnected = useNetwork();
 
   useEffect(() => {
-    if (!loading && !session) {
+    // Only redirect to login when we are online and there's no session
+    if (!loading && !session && isConnected) {
       router.replace('/(auth)/login');
     }
-  }, [session, loading]);
+  }, [session, loading, isConnected]);
 
   if (loading) {
     return (

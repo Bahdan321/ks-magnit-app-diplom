@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { UserProfile } from '@/types/database';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type AuthContextType = {
   session: Session | null;
@@ -31,6 +32,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .eq('id', userId)
       .maybeSingle();
     setProfile(data);
+    try {
+      if (data) await AsyncStorage.setItem('profile_v1', JSON.stringify(data));
+    } catch (e) {}
   };
 
   const refreshProfile = async () => {
@@ -40,6 +44,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    // restore cached profile if available (offline support)
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem('profile_v1');
+        if (raw) setProfile(JSON.parse(raw));
+      } catch (e) {}
+    })();
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session?.user) {
