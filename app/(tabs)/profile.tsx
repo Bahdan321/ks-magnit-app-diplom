@@ -11,10 +11,13 @@ import { router } from 'expo-router';
 import { User, Bell, CreditCard as Edit3, ShoppingBag, MapPin, LogOut, Copy, ChevronRight, Check, Star } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useMMKVBoolean } from 'react-native-mmkv';
+import { storage } from '@/lib/storage';
+import * as Notifications from 'expo-notifications';
 
 export default function ProfileScreen() {
   const { user, profile } = useAuth();
-  const [notificationsOn, setNotificationsOn] = useState(false);
+  const [notificationsOn = false, setNotificationsOn] = useMMKVBoolean('notifications_enabled', storage);
   const [copied, setCopied] = useState(false);
   const [points, setPoints] = useState(0);
 
@@ -35,6 +38,22 @@ export default function ProfileScreen() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.replace('/(auth)/login');
+  };
+
+  const toggleNotifications = async () => {
+    if (!notificationsOn) {
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+      if (finalStatus !== 'granted') {
+        alert('Для работы уведомлений необходимо выдать разрешение в настройках');
+        return;
+      }
+    }
+    setNotificationsOn(!notificationsOn);
   };
 
   const copyId = () => {
@@ -94,7 +113,7 @@ export default function ProfileScreen() {
           {/* Notifications toggle */}
           <TouchableOpacity
             style={styles.actionRow}
-            onPress={() => setNotificationsOn((v) => !v)}
+            onPress={toggleNotifications}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#FFF3E0' }]}>
               <Bell color="#FF9800" size={20} />

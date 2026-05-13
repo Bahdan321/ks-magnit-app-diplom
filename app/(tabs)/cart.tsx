@@ -5,10 +5,10 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  Image,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -137,7 +137,7 @@ export default function CartScreen() {
                   </View>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => router.push(`/product/${item.product_id}`)}>
-                  <Image source={{ uri: item.product.image_url }} style={styles.itemImage} resizeMode="cover" />
+                  <Image source={{ uri: item.product.image_url }} style={styles.itemImage} contentFit="cover" />
                 </TouchableOpacity>
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemName} numberOfLines={2}>{item.product.name}</Text>

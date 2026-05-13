@@ -7,16 +7,18 @@ import {
   StyleSheet,
   ActivityIndicator,
   Modal,
-  Image,
   TextInput,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Truck, Store, CreditCard, Calendar, Clock, CircleCheck as CheckCircle, MapPin, Plus } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { CartItemWithProduct, Address } from '@/types/database';
+import * as Notifications from 'expo-notifications';
+import { storage } from '@/lib/storage';
 
 function getAvailableDates() {
   const now = new Date();
@@ -164,6 +166,20 @@ export default function CheckoutScreen() {
     setOrderNumber(num);
     setPlacing(false);
     setShowSuccess(true);
+
+    const notificationsEnabled = storage.getBoolean('notifications_enabled');
+    if (notificationsEnabled) {
+      Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Заказ оформлен! 🎉',
+          body: `Ваш заказ ${num} уже в пути.`,
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: 3,
+        },
+      });
+    }
   };
 
   if (loading) {
@@ -341,7 +357,7 @@ export default function CheckoutScreen() {
             <Text style={styles.sectionTitle}>Состав заказа</Text>
             {items.map((item) => (
               <View key={item.id} style={styles.summaryItem}>
-                <Image source={{ uri: item.product.image_url }} style={styles.summaryImage} resizeMode="cover" />
+                <Image source={{ uri: item.product.image_url }} style={styles.summaryImage} contentFit="cover" />
                 <View style={styles.summaryInfo}>
                   <Text style={styles.summaryName} numberOfLines={1}>{item.product.name}</Text>
                   <Text style={styles.summaryQty}>{item.quantity} шт.</Text>

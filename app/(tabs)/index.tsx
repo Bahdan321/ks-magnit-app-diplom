@@ -5,14 +5,13 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  Image,
   ScrollView,
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import useNetwork from '@/hooks/useNetwork';
-import CachedImage from '@/components/CachedImage';
-import imageCache from '@/lib/imageCache';
+
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -41,7 +40,7 @@ export default function CatalogScreen() {
     // prefetch images when online
     try {
       const urls = (prodRes.data ?? []).map((p: Product) => p.image_url).filter(Boolean);
-      await imageCache.prefetchImages(urls);
+      await Image.prefetch(urls);
     } catch (e) { }
     setLoading(false);
     setRefreshing(false);
@@ -75,7 +74,7 @@ export default function CatalogScreen() {
 
   const renderProduct = ({ item }: { item: Product }) => (
     <TouchableOpacity style={styles.card} onPress={() => router.push(`/product/${item.id}`)}>
-      <CachedImage uri={item.image_url} style={styles.cardImage} fallbackStyle={{ backgroundColor: '#fff' }} resizeMode="cover" />
+      <Image source={{ uri: item.image_url }} style={styles.cardImage} contentFit="cover" />
       <View style={styles.cardBody}>
         <Text style={styles.cardName} numberOfLines={2}>{item.name}</Text>
         <View style={styles.cardPriceRow}>

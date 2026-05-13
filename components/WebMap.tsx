@@ -1,4 +1,5 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { View, StyleSheet, Platform, Text } from 'react-native';
 
 type MapMarker = {
@@ -21,6 +22,24 @@ export function WebMap({ latitude, longitude, zoom = 13, markers = [], onMapClic
   const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const markerLayerRef = useRef<any>(null);
+  const appleMapRef = useRef<AppleMaps.MapView | null>(null);
+  const googleMapRef = useRef<GoogleMaps.MapView | null>(null);
+  const lastNativeCameraRef = useRef<string | null>(null);
+  const [isAndroidMapLoaded, setIsAndroidMapLoaded] = useState(Platform.OS !== 'android');
+
+  const nativeMarkers = useMemo(
+    () =>
+      markers.map((marker) => ({
+        id: marker.id,
+        coordinates: {
+          latitude: marker.latitude,
+          longitude: marker.longitude,
+        },
+        title: marker.title,
+      })),
+    [markers]
+  );
+
   useEffect(() => {
     if (Platform.OS !== 'web' || !containerRef.current) return;
 
@@ -91,6 +110,53 @@ export function WebMap({ latitude, longitude, zoom = 13, markers = [], onMapClic
     mapRef.current.setView([latitude, longitude], zoom);
   }, [latitude, longitude, zoom]);
 
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    const nextCameraPosition = {
+      coordinates: {
+        latitude,
+        longitude,
+      },
+      zoom,
+    };
+    const cameraKey = `${latitude}:${longitude}:${zoom}`;
+
+    if (lastNativeCameraRef.current === cameraKey) {
+      return;
+    }
+
+    if (Platform.OS === 'ios') {
+      lastNativeCameraRef.current = cameraKey;
+      appleMapRef.current?.setCameraPosition(nextCameraPosition);
+      return;
+    }
+
+    if (Platform.OS === 'android' && isAndroidMapLoaded) {
+      lastNativeCameraRef.current = cameraKey;
+      googleMapRef.current?.setCameraPosition({
+        ...nextCameraPosition,
+        duration: 300,
+      });
+    }
+  }, [isAndroidMapLoaded, latitude, longitude, zoom]);
+
+  const handleNativeMapClick = (event: {
+    coordinates: {
+      latitude?: number;
+      longitude?: number;
+    };
+  }) => {
+    const nextLatitude = event.coordinates.latitude;
+    const nextLongitude = event.coordinates.longitude;
+
+    if (typeof nextLatitude !== 'number' || typeof nextLongitude !== 'number') {
+      return;
+    }
+
+    onMapClick?.(nextLatitude, nextLongitude);
+  };
+
   if (Platform.OS === 'web') {
     return (
       <View style={[styles.container, style]}>
@@ -99,10 +165,57 @@ export function WebMap({ latitude, longitude, zoom = 13, markers = [], onMapClic
     );
   }
 
-  // Native fallback: simple placeholder to avoid rendering web-only <div>
+  if (Platform.OS === 'ios') {
+    return (
+      <AppleMaps.View
+        ref={appleMapRef}
+        style={style}
+        cameraPosition={{
+          coordinates: { latitude, longitude },
+          zoom,
+        }}
+        markers={nativeMarkers}
+        uiSettings={{
+          compassEnabled: true,
+          scaleBarEnabled: true,
+        }}
+        onMapClick={handleNativeMapClick}
+      />
+    );
+  }
+
+  if (Platform.OS === 'android') {
+    return (
+      <GoogleMaps.View
+        ref={googleMapRef}
+        style={style}
+        cameraPosition={{
+          coordinates: { latitude, longitude },
+          zoom,
+        }}
+        markers={nativeMarkers}
+        properties={{
+          mapType: GoogleMaps.MapType.NORMAL,
+        }}
+        uiSettings={{
+          compassEnabled: true,
+          zoomControlsEnabled: true,
+          zoomGesturesEnabled: true,
+          scrollGesturesEnabled: true,
+          scrollGesturesEnabledDuringRotateOrZoom: true,
+          rotationGesturesEnabled: true,
+          tiltGesturesEnabled: true,
+          mapToolbarEnabled: true,
+        }}
+        onMapLoaded={() => setIsAndroidMapLoaded(true)}
+        onMapClick={handleNativeMapClick}
+      />
+    );
+  }
+
   return (
     <View style={[styles.nativeContainer, style]}>
-      <Text style={{ color: '#999' }}>Карта недоступна в нативной сборке.</Text>
+      <Text style={styles.nativePlaceholder}>Карты доступны только на iOS, Android и web.</Text>
     </View>
   );
 }

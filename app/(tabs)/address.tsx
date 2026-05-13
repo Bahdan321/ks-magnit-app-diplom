@@ -159,19 +159,22 @@ export default function AddressScreen() {
               <Text style={styles.searchingText}>Поиск...</Text>
             </View>
           ) : (
-            searchResults.map((result) => (
-              <TouchableOpacity
-                key={result.id}
-                style={styles.searchResult}
-                onPress={() => selectSearchResult(result)}
-              >
-                <MapPin color="#D32F2F" size={18} />
-                <View style={styles.searchResultInfo}>
-                  <Text style={styles.searchResultCity}>{result.city}</Text>
-                  <Text style={styles.searchResultAddress} numberOfLines={1}>{result.address}</Text>
-                </View>
-              </TouchableOpacity>
-            ))
+            <FlatList
+              data={searchResults}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.searchResult}
+                  onPress={() => selectSearchResult(item)}
+                >
+                  <MapPin color="#D32F2F" size={18} />
+                  <View style={styles.searchResultInfo}>
+                    <Text style={styles.searchResultCity}>{item.city}</Text>
+                    <Text style={styles.searchResultAddress} numberOfLines={1}>{item.address}</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+            />
           )}
         </View>
       )}
@@ -216,7 +219,7 @@ export default function AddressScreen() {
       )}
 
       {/* Saved addresses */}
-      <View style={styles.addressesSection}>
+      <View style={[styles.addressesSection, { flex: 1 }]}>
         <Text style={styles.addressesTitle}>Сохранённые адреса</Text>
         {loading ? (
           <ActivityIndicator size="small" color="#D32F2F" style={{ marginTop: 16 }} />
@@ -227,30 +230,36 @@ export default function AddressScreen() {
             <Text style={styles.emptySub}>Найдите адрес на карте или через поиск</Text>
           </View>
         ) : (
-          addresses.map((addr) => (
-            <View key={addr.id} style={[styles.addressCard, addr.is_default && styles.addressCardDefault]}>
-              <View style={styles.addressLeft}>
-                <View style={[styles.addrIcon, addr.is_default && styles.addrIconDefault]}>
-                  <MapPin color={addr.is_default ? '#fff' : '#D32F2F'} size={16} />
+          <FlatList
+            data={addresses}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20, gap: 10 }}
+            renderItem={({ item: addr }) => (
+              <View style={[styles.addressCard, addr.is_default && styles.addressCardDefault]}>
+                <View style={styles.addressLeft}>
+                  <View style={[styles.addrIcon, addr.is_default && styles.addrIconDefault]}>
+                    <MapPin color={addr.is_default ? '#fff' : '#D32F2F'} size={16} />
+                  </View>
+                  <View style={styles.addressInfo}>
+                    <Text style={styles.addressCity}>{addr.city}</Text>
+                    <Text style={styles.addressText}>{addr.address}</Text>
+                    {addr.is_default && <Text style={styles.defaultLabel}>Основной</Text>}
+                  </View>
                 </View>
-                <View style={styles.addressInfo}>
-                  <Text style={styles.addressCity}>{addr.city}</Text>
-                  <Text style={styles.addressText}>{addr.address}</Text>
-                  {addr.is_default && <Text style={styles.defaultLabel}>Основной</Text>}
-                </View>
-              </View>
-              <View style={styles.addressActions}>
-                {!addr.is_default && (
-                  <TouchableOpacity onPress={() => setDefault(addr.id)} style={styles.actionBtn}>
-                    <Check color="#4CAF50" size={16} />
+                <View style={styles.addressActions}>
+                  {!addr.is_default && (
+                    <TouchableOpacity onPress={() => setDefault(addr.id)} style={styles.actionBtn}>
+                      <Check color="#4CAF50" size={16} />
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity onPress={() => removeAddress(addr.id)} style={styles.actionBtn}>
+                    <Trash2 color="#bbb" size={16} />
                   </TouchableOpacity>
-                )}
-                <TouchableOpacity onPress={() => removeAddress(addr.id)} style={styles.actionBtn}>
-                  <Trash2 color="#bbb" size={16} />
-                </TouchableOpacity>
+                </View>
               </View>
-            </View>
-          ))
+            )}
+          />
         )}
       </View>
     </View>

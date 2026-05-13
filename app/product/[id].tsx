@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  Image,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ShoppingCart, Plus, Minus } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -88,7 +88,7 @@ export default function ProductDetailScreen() {
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.imageContainer}>
-          <Image source={{ uri: product.image_url }} style={styles.image} resizeMode="cover" />
+          <Image source={{ uri: product.image_url }} style={styles.image} contentFit="cover" />
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
             <ArrowLeft color="#1a1a1a" size={22} />
           </TouchableOpacity>

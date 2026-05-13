@@ -5,9 +5,9 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Image,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Truck, Store, Calendar, Clock, CreditCard } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -135,7 +135,7 @@ export default function OrderDetailScreen() {
               style={styles.productRow}
               onPress={() => router.push(`/product/${item.product_id}`)}
             >
-              <Image source={{ uri: item.product.image_url }} style={styles.productImage} resizeMode="cover" />
+              <Image source={{ uri: item.product.image_url }} style={styles.productImage} contentFit="cover" />
               <View style={styles.productInfo}>
                 <Text style={styles.productName} numberOfLines={2}>{item.product.name}</Text>
                 <Text style={styles.productQty}>{item.quantity} шт.</Text>
